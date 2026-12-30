@@ -3,6 +3,8 @@ import os
 import json
 from dotenv import load_dotenv
 from groq import Groq
+from pydantic import ValidationError
+from schemas import AnalysisRequest
 
 load_dotenv()
 
@@ -52,18 +54,20 @@ try:
 
     answer = response.choices[0].message.content
 
+    # Convert JSON string into Python dictionary
     result = json.loads(answer)
 
-    print(json.dumps(result, indent=4))
+    # Validate using Pydantic
+    validated_result = AnalysisRequest.model_validate(result)
 
-    print("\nExtracted Instructions:")
+    print("\nValidated Result:")
+    print(validated_result.model_dump_json(indent=4))
 
-    print("Operation:", result["operation"])
-    print("Column:", result["column"])
-    print("Filter Column:", result["filter_column"])
-    print("Filter Value:", result["filter_value"])
+    print("\nOperation:", validated_result.operation)
+    print("Column:", validated_result.column)
 
-    print("Data type:", type(result))
+except ValidationError as e:
+    print("Validation failed:", e)
 
 except Exception as e:
     print(f"Request failed: {e}")
